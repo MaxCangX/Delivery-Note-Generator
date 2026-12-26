@@ -1,0 +1,33 @@
+dialog.workbook-dialog {
+  width: min(95vw, 1400px);
+  max-width: none;
+  max-height: 94vh;
+  padding: 16px;
+}
+.workbook-dialog.workbook-full { width: 99vw; height: 98vh; max-height: none; }
+.workbook-dialog header, .workbook-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.workbook-dialog header { justify-content: space-between; }
+.workbook-dialog button:not(.primary-button) { padding: 5px 9px; border: 1px solid var(--border); border-radius: var(--radius-small); color: var(--text); background: var(--surface); }
+.workbook-dialog button:disabled { color: var(--muted); background: var(--tint); }
+.workbook-scroll { overflow: auto; height: 66vh; background: var(--secondary); padding: 8px; }
+.workbook-full .workbook-scroll { height: 78vh; }
+.workbook-canvas { display: inline-block; position: relative; background: var(--surface); }
+.workbook-canvas table { border-collapse: collapse; table-layout: fixed; width: max-content; min-width: 0; }
+.workbook-canvas td { border: 1px solid var(--border); padding: 0 2px; overflow: hidden; }
+.workbook-canvas thead td { text-align: center; background: var(--secondary); }
+.workbook-canvas .workbook-print-columns td { height: 0; border: 0; }
+.workbook-canvas .workbook-mapped-cell { outline: 1px solid var(--primary); outline-offset: -1px; }
+.workbook-canvas img { position: absolute; object-fit: contain; image-rendering: pixelated; pointer-events: none; }
+.data-table .serial-col { position: sticky; left: 48px; z-index: 1; background: var(--tint); }
+.data-table [hidden] { display: none; }
+.data-table thead .serial-col { z-index: 4; }
+.selected-records { max-height: 50vh; overflow: auto; }
+.selection-bar { flex-wrap: wrap; }
+@media print {
+  body:has(.workbook-dialog[open]) > :not(.workbook-dialog) { display: none !important; }
+  dialog.workbook-dialog[open] { position: static; inset: auto; margin: 0; border: 0; padding: 0; width: auto; max-height: none; }
+  .workbook-dialog :is(header, .workbook-tools, .workbook-status) { display: none; }
+  .workbook-dialog .workbook-scroll { height: auto; overflow: visible; padding: 0; }
+}
+
+.workbook-qr pre { max-height: 18vh; overflow: auto; white-space: pre-wrap; }

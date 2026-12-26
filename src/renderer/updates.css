@@ -1,0 +1,12 @@
+#updates .update-row{display:flex;align-items:center;flex-wrap:wrap;gap:12px 22px;margin-bottom:12px}
+#updates .update-row h2{margin:0}
+#updates strong{color:var(--primary)}
+#update-version{margin-left:auto;background:var(--light);color:var(--active);padding:5px 10px;border-radius:8px}
+#updates .choices{border-top:1px solid var(--border);padding-top:14px;margin-top:4px}
+#updates label{display:flex;align-items:center;gap:8px}
+#updates input{width:16px;height:16px;accent-color:var(--primary)}
+#updates select{width:auto}
+#updates progress{width:100%;accent-color:var(--primary)}
+#updates output{font-size:13px;color:var(--muted)}
+#updates pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.7;max-height:220px;overflow:auto}
+#updates [hidden]{display:none}

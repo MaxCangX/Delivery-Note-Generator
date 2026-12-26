@@ -1,0 +1,66 @@
+# Dependencies
+node_modules/
+
+# Electron build and packaging output
+dist/
+out/
+build/
+release/
+*.asar
+*.blockmap
+
+# Logs and test output
+*.log
+logs/
+coverage/
+qa-output/
+local-test-fixtures/
+.nyc_output/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+
+# SQLite databases and sidecar files (may contain real business data)
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+
+# Source workbooks may contain real customer and delivery data
+*.xlsx
+*.xls
+
+# Tool and OS metadata
+.cache/
+.electron/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+
+# Private archives, signing keys, local reports and installers
+*.bundle
+*.pem
+*.pfx
+*.p12
+*.key
+*.exe
+*.bak
+*.backup
+*.xlsm
+*.xlsb
+*.csv
+*.7z
+*.zip
+*.db3
+*.sqlite*

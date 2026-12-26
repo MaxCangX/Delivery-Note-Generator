@@ -1,0 +1,116 @@
+{
+  "name": "smart-delivery-note-label-generator",
+  "version": "1.1.0",
+  "description": "标签与送货单生成器",
+  "main": "src/main/main.js",
+  "scripts": {
+    "start": "node scripts/start-electron.js",
+    "check": "node --check src/main/main.js && node --check src/main/ipc/register-ipc.js && node --check src/main/database/database-service.js && node --check src/main/excel/excel-import-service.js && node --check src/main/delivery-note/delivery-note-service.js && node --check src/main/delivery-note/excel-generator.js && node --check src/main/label/label-service.js && node --check src/main/label/qr-service.js && node --check src/main/label/excel-generator.js && node --check src/main/template/template-service.js && node --check src/main/template/delivery-template-generator.js && node --check src/main/template/label-template-generator.js && node --check src/preload/preload.js && node --check src/renderer/app.js",
+    "test": "node --test --test-concurrency=1 \"test/*.test.js\"",
+    "test:e2e": "node scripts/start-electron.js --qa-master",
+    "test:restart": "node scripts/start-electron.js --qa-restart",
+    "qa:phase121": "node scripts/start-electron.js --qa-phase121",
+    "qa:full": "npm run verify && npm run test:e2e",
+    "verify": "npm run check && npm test",
+    "pack:arm64": "electron-builder --win nsis --arm64",
+    "pack:x64": "electron-builder --win nsis --x64",
+    "pack:all": "npm run pack:x64 && npm run pack:arm64",
+    "pack:candidate": "node scripts/build-candidate.js",
+    "verify:release": "node scripts/verify-release.js",
+    "example:delivery-note": "node scripts/generate-example-delivery-note.js",
+    "example:labels": "node scripts/generate-example-labels.js",
+    "example:templates": "node scripts/generate-example-templates.js",
+    "release:build": "node scripts/release.js",
+    "test:updates": "node scripts/start-electron.js --qa-updates",
+    "release:verify": "node scripts/verify-assets.js",
+    "release:tag": "node scripts/version-tag.js"
+  },
+  "keywords": [
+    "electron",
+    "delivery-note",
+    "label-generator"
+  ],
+  "author": "Smart Delivery Project Contributors",
+  "license": "MIT",
+  "private": true,
+  "devDependencies": {
+    "electron": "^45.3.3",
+    "electron-builder": "26.18.0"
+  },
+  "dependencies": {
+    "electron-updater": "6.8.11",
+    "exceljs": "^4.4.0",
+    "jsqr": "^1.4.0",
+    "jszip": "^3.10.1",
+    "pngjs": "^7.0.0",
+    "qrcode": "^1.5.4",
+    "semver": "7.8.6",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+  },
+  "overrides": {
+    "uuid": "11.1.1",
+    "exceljs": {
+      "unzipper": "0.12.5"
+    },
+    "minimatch@>=7.4.0": "11.0.10",
+    "cross-spawn": "7.1.1",
+    "tar": "8.1.3",
+    "semver@7.7.4": "7.8.6"
+  },
+  "build": {
+    "appId": "com.smartdelivery.notelabelgenerator",
+    "productName": "标签与送货单生成器",
+    "copyright": "Copyright © 2026 Smart Delivery Project Contributors",
+    "asar": true,
+    "directories": {
+      "output": "release/1.1.0",
+      "buildResources": "assets"
+    },
+    "files": [
+      "src/**/*",
+      "assets/app-icon.png",
+      "assets/app-icon.ico",
+      "package.json",
+      "!**/*.map",
+      "!**/test{,s}/**/*"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ],
+      "icon": "assets/app-icon.ico",
+      "executableName": "SmartDelivery",
+      "artifactName": "Smart-Delivery-Note-Label-Generator-Setup-${version}-${arch}.${ext}",
+      "verifyUpdateCodeSignature": true
+    },
+    "nsis": {
+      "oneClick": false,
+      "language": "2052",
+      "installerLanguages": [
+        "zh_CN"
+      ],
+      "installerIcon": "assets/app-icon.ico",
+      "uninstallerIcon": "assets/app-icon.ico",
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "标签与送货单生成器",
+      "uninstallDisplayName": "标签与送货单生成器",
+      "deleteAppDataOnUninstall": false,
+      "runAfterFinish": true
+    },
+    "extraResources": [
+      {
+        "from": "assets/app-update.yml",
+        "to": "app-update.yml"
+      }
+    ]
+  }
+}

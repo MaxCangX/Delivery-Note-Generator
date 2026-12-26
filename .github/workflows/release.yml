@@ -1,0 +1,45 @@
+name: Prepare Windows draft
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  tests:
+    uses: ./.github/workflows/ci.yml
+  draft:
+    if: github.repository == 'MaxCangX/Delivery-Note-Generator' && github.ref_type == 'tag'
+    needs: tests
+    environment: release
+    permissions:
+      contents: write
+    runs-on: windows-2025
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '26.13.1'
+      - run: npm ci
+      - name: Verify tagged revision and build
+        shell: pwsh
+        run: |
+          git merge-base --is-ancestor HEAD origin/main
+          if ($LASTEXITCODE -ne 0) { throw "Tag is outside main" }
+          node scripts/release.js $env:GITHUB_REF_NAME.Substring(1) --prepare
+      - name: Sign verified installers
+        run: node scripts/sign-release.js
+        env:
+          OTA_PRIVATE_KEY_BASE64: ${{ secrets.OTA_PRIVATE_KEY_BASE64 }}
+      - name: Verify both feeds and embedded assets
+        run: node scripts/verify-assets.js (Join-Path release $env:GITHUB_REF_NAME.Substring(1))
+      - name: Upload draft only
+        run: node scripts/draft.js
+        env:
+          GH_TOKEN: ${{ github.token }}
