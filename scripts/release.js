@@ -28,8 +28,15 @@ async function main(){
     signing=pair.privateKey;
     keys[0]=pem(pair.publicKey);
   } else {
-    assert.equal(process.env.GITHUB_REPOSITORY,repo);
-    assert.equal(process.env.GITHUB_REF,'refs/tags/v'+version);
+    if(process.argv[3]==='--local-prepare') {
+      assert(!process.env.CI && !process.env.GITHUB_ACTIONS);
+      assert.equal(git('remote','get-url','origin'),'https://github.com/'+repo+'.git');
+      execFileSync(process.execPath,['scripts/privacy.js'],{stdio:'inherit'});
+    } else {
+      assert.equal(process.argv[3],'--prepare');
+      assert.equal(process.env.GITHUB_REPOSITORY,repo);
+      assert.equal(process.env.GITHUB_REF,'refs/tags/v'+version);
+    }
     assert.equal(git('rev-list','-1','v'+version),buildCommit);
     assert(keys.length>0);
   }
@@ -48,7 +55,6 @@ async function main(){
   }
   execFileSync(process.execPath,['scripts/verify-release.js',version,output,buildCommit],{stdio:'inherit'});
   if(!offline) {
-    assert.equal(process.argv[3],'--prepare');
     write('prepared.json',{version,buildCommit,updates,notes});
     return;
   }
