@@ -12,6 +12,13 @@ async function main(){
   assert.equal(RUNNER_ENVIRONMENT,'github-hosted');
   assert(supported(version));
   assert(['x64','arm64'].includes(arch));
+  const {lookup}=require('../src/main/update/github');
+  const keys=require('../release-keys.json');
+  for(const channel of ['stable','test']){
+    const found=await lookup({repository:repo,keys},{channel,arch,version:'1.1.1-rc.27'});
+    assert(found?.manifest.version!==version,'Draft visible to anonymous updater');
+    console.log('Anonymous GitHub check, draft excluded',channel,arch);
+  }
   const out=fs.mkdtempSync(path.join(RUNNER_TEMP,'nsis-'));
   const get=file=>execFileSync('gh',['release','download','v'+version,'--repo',repo,'-p',file,'-D',out],{stdio:'inherit'});
   const signature='manifest-'+arch+'.json';
@@ -20,6 +27,7 @@ async function main(){
   get(manifest.name);
   const file=path.join(out,manifest.name);
   await verifyFile(file,manifest);
+  console.log('Authenticated draft download verified',arch,manifest.size,manifest.sha256);
   delete process.env.GH_TOKEN;
   const profile=path.join(process.env.APPDATA,'Smart Delivery Note & Label Generator');
   assert(!fs.existsSync(profile),'Expected a disposable, clean Windows runner');
