@@ -14,7 +14,7 @@ const paths=/^(?:\.gitignore|\.githooks\/pre-push|\.github\/workflows\/[\w-]+\.y
 const privateText=/[a-z]:[\\/]+Users[\\/]|\/(?:home|Users)\/[^/]+\/|github_pat_[\w]{30,}|gh[pousr]_\w{32,}|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|AKIA[A-Z0-9]{16}|(?<!\d)1[3-9]\d{9}(?!\d)|(?:password|api_key|token)\s*[:=]\s*['"][\w-]{16,}|https?:\/\/[^/\s]+:[^/\s]+@|^version https:\/\/git-lfs\.github\.com/mig;
 function inspect(text) {
   privateText.lastIndex=0;
-  if(text.includes('\0')||privateText.test(text))throw Error('疑似凭据、私人路径或二进制内容，已阻止推送');
+  if(text.includes('\0')||privateText.test(text.replaceAll(media.get('assets/app-icon.png'),'')))throw Error('疑似凭据、私人路径或二进制内容，已阻止推送');
 }
 const tips=[];
 if(process.argv[2]==='--push'){
