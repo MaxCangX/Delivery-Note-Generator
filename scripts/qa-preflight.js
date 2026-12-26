@@ -5,6 +5,7 @@ const {EventEmitter}=require('node:events');
 const fs=require('node:fs');
 const path=require('node:path');
 const {test}=require('node:test');
+fs.mkdirSync('qa-output',{recursive:true});
 const github=require('../src/main/update/github');
 const {digest}=require('../src/main/update/trust');
 const {DatabaseService}=require('../src/main/database/database-service');
