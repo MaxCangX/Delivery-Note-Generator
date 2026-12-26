@@ -1,0 +1,2 @@
+#!/bin/sh
+exec node scripts/privacy.js --push "$1" "$2"

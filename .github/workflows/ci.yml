@@ -1,5 +1,9 @@
 name: Windows CI
-on: [push, pull_request, workflow_call]
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
 permissions:
   contents: read
 jobs:
@@ -8,13 +12,17 @@ jobs:
     timeout-minutes: 35
     env:
       SYNTHETIC_QA: '1'
+      DELIVERY_UI_OFFSCREEN: '1'
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '26.13.1'
+      - if: github.event_name != 'pull_request'
+        run: npm run audit:public
       - run: npm ci
       - run: npm audit --omit=dev --audit-level=high
       - run: node scripts/synthetic.js

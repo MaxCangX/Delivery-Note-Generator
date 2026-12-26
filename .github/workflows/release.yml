@@ -32,13 +32,13 @@ jobs:
         run: |
           git merge-base --is-ancestor HEAD origin/main
           if ($LASTEXITCODE -ne 0) { throw "Tag is outside main" }
-          node scripts/release.js $env:GITHUB_REF_NAME.Substring(1) --prepare
+          node scripts/release.js ($env:GITHUB_REF_NAME.Substring(1)) --prepare
       - name: Sign verified installers
         run: node scripts/sign-release.js
         env:
           OTA_PRIVATE_KEY_BASE64: ${{ secrets.OTA_PRIVATE_KEY_BASE64 }}
       - name: Verify both feeds and embedded assets
-        run: node scripts/verify-assets.js (Join-Path release $env:GITHUB_REF_NAME.Substring(1))
+        run: node scripts/verify-assets.js (Join-Path release ($env:GITHUB_REF_NAME.Substring(1)))
       - name: Upload draft only
         run: node scripts/draft.js
         env:

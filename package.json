@@ -23,7 +23,10 @@
     "release:build": "node scripts/release.js",
     "test:updates": "node scripts/start-electron.js --qa-updates",
     "release:verify": "node scripts/verify-assets.js",
-    "release:tag": "node scripts/version-tag.js"
+    "release:tag": "node scripts/version-tag.js",
+    "audit:public": "node scripts/privacy.js",
+    "prepare:public": "git config core.hooksPath .githooks",
+    "postinstall": "node scripts/licenses.js"
   },
   "keywords": [
     "electron",
@@ -110,6 +113,14 @@
       {
         "from": "assets/app-update.yml",
         "to": "app-update.yml"
+      },
+      {
+        "from": "build/THIRD_PARTY_LICENSES.txt",
+        "to": "THIRD_PARTY_LICENSES.txt"
+      },
+      {
+        "from": "LICENSE",
+        "to": "LICENSE.project.txt"
       }
     ]
   }

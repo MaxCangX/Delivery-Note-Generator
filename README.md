@@ -26,13 +26,14 @@
 使用 Node.js 26.13.1、npm 11.20.0 和 Windows。在 PowerShell 中运行以下命令。
 
 ```powershell
+npm.cmd run prepare:public
 npm.cmd ci
 npm.cmd start
 node scripts/synthetic.js
 $env:SYNTHETIC_QA='1'
 npm.cmd run verify
 npm.cmd run test:updates
-npm.cmd run release:build -- 1.2.0-rc.1 --isolated
+npm.cmd run release:build -- 1.2.0-rc.2 --isolated
 ```
 
 构建要求工作区干净，更新日志中存在对应版本，且目标输出目录尚不存在。候选版本按标签在构建时注入，package.json 保留原稳定基线。双架构产物在 release 下。隔离包仅使用一次性测试密钥，不能作为面向用户的联网版本。

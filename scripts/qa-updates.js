@@ -8,7 +8,7 @@ if(app.isPackaged) throw Error('Development only');
 fs.mkdirSync('qa-output',{recursive:true});
 const dir=fs.mkdtempSync(path.resolve('qa-output/ota-'));
 app.setPath('appData',dir);
-app.setVersion('1.2.0-rc.1');
+app.setVersion('1.2.0-rc.2');
 const deadline=setTimeout(()=>app.exit(2),45000);
 app.on('web-contents-created',(_,wc)=>wc.once('did-finish-load',async()=>{
   try {
