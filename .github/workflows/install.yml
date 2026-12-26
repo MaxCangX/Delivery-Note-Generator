@@ -10,6 +10,10 @@ permissions:
   contents: read
 jobs:
   install:
+    # GitHub hides drafts from read-only tokens. Only this protected main dispatch
+    # uses the token to retrieve the draft. It is removed before launching NSIS.
+    permissions:
+      contents: write
     if: github.ref == 'refs/heads/main' && github.repository == 'MaxCangX/Delivery-Note-Generator'
     strategy:
       fail-fast: false

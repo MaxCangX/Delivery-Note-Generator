@@ -20,7 +20,19 @@ async function main(){
     console.log('Anonymous GitHub check, draft excluded',channel,arch);
   }
   const out=fs.mkdtempSync(path.join(RUNNER_TEMP,'nsis-'));
-  const get=file=>execFileSync('gh',['release','download','v'+version,'--repo',repo,'-p',file,'-D',out],{stdio:'inherit'});
+  const drafts=JSON.parse(execFileSync('gh',['api','repos/'+repo+'/releases?per_page=100'],{encoding:'utf8'}));
+  const draft=drafts.find(d=>d.tag_name==='v'+version && d.draft && d.prerelease);
+  assert(draft && draft.assets.length===11,'Complete draft required');
+  const get=file=>{
+    const item=draft.assets.find(a=>a.name===file && a.state==='uploaded');
+    assert(item && Number.isSafeInteger(item.id));
+    const fd=fs.openSync(path.join(out,file),'wx');
+    try{
+      execFileSync('gh',['api','repos/'+repo+'/releases/assets/'+item.id,'-H','Accept: application/octet-stream'],
+        {stdio:['ignore',fd,'inherit'],timeout:180000});
+    }finally{fs.closeSync(fd);}
+    assert.equal(fs.statSync(path.join(out,file)).size,item.size);
+  };
   const signature='manifest-'+arch+'.json';
   get(signature);
   const manifest=verifyManifest(JSON.parse(fs.readFileSync(path.join(out,signature))),{repository:repo,keys:require('../release-keys.json')},version,arch);
