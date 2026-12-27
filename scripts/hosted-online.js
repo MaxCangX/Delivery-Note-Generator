@@ -49,7 +49,7 @@ async function get(url){
 async function main(){
   assert.equal(process.env.RUNNER_ENVIRONMENT,'github-hosted');
   assert.equal(process.env.GITHUB_REPOSITORY,config.repository);
-  assert(['probe','chain','fallback'].includes(mode));
+  assert(['probe','first','chain','fallback'].includes(mode));
   assert(['arm64','x64'].includes(arch));
   assert(!fs.existsSync(profile)&&!fs.existsSync(cache));
   const dir=fs.mkdtempSync(path.join(RUNNER_TEMP,'online-'));
@@ -106,7 +106,7 @@ async function main(){
     compare(db);
     const cached=path.join(cache,'installer.exe');
     console.log('Initial checks passed',version,arch,'installer cached',fs.existsSync(cached));
-    if(mode==='probe')return;
+    if(mode==='probe'||(mode==='first'&&n===4))return;
     if(n===4)console.log('WAITING FOR PUBLIC RC4');
     await wait(async()=>{
       await action('check');

@@ -4,7 +4,7 @@ on:
     inputs:
       mode:
         type: choice
-        options: [probe, chain, fallback]
+        options: [probe, first, chain, fallback]
         required: true
 permissions:
   contents: read
