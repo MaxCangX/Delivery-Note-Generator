@@ -133,20 +133,34 @@ async function main(){
     assert(bytes<manifest.size,'No differential transfer');
     await run("void window.desktopApp.updates.action('install')");
     const confirm=ps(`
+      $ErrorActionPreference='Stop'
       Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
+      Add-Type -Namespace Acceptance -Name Native -MemberDefinition '[System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool PostMessage(IntPtr window, uint message, IntPtr w, IntPtr l);'
       $root=[Windows.Automation.AutomationElement]::RootElement
       $pidFilter=New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::ProcessIdProperty,${child.pid})
       $name=-join ([char[]](22791,20221,24182,37325,21551))
       $button=New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::NameProperty,$name)
       for($i=0;$i -lt 80;$i++){
         foreach($w in $root.FindAll([Windows.Automation.TreeScope]::Children,$pidFilter)){
-          $b=$w.FindFirst([Windows.Automation.TreeScope]::Descendants,$button)
-          if($b){$b.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke();'confirmed';exit}
+          if($w.Current.ClassName -ne '#32770'){continue}
+          foreach($b in $w.FindAll([Windows.Automation.TreeScope]::Descendants,$button)){
+            if(!$b.Current.IsEnabled -or $b.Current.ControlType -ne [Windows.Automation.ControlType]::Button){continue}
+            $handle=$b.Current.NativeWindowHandle
+            if($handle -and $b.Current.ClassName -eq 'Button'){
+              if(![Acceptance.Native]::PostMessage([IntPtr]$handle,245,[IntPtr]::Zero,[IntPtr]::Zero)){throw 'Click failed'}
+            }else{$b.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()}
+            'confirmed';exit
+          }
         }
         Start-Sleep -Milliseconds 300
       }`);
     if(confirm!=='confirmed')throw Error('Confirmation failed '+(await state()).status);
-    await wait(()=>child.exitCode!==null,120);
+    await wait(async()=>{
+      if(child.exitCode!==null)return true;
+      const current=await Promise.race([state(),sleep(3000)]);
+      if(current && !current.busy)throw Error(current.status);
+      return false;
+    },120);
     const pid=await wait(running,180);
     assert(Number(pid)>0&&Number(pid)!==child.pid);
     await sleep(3000);
