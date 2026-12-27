@@ -7,7 +7,7 @@ const {pipeline}=require('node:stream/promises');
 const {setTimeout:sleep}=require('node:timers/promises');
 const {snapshot,hash}=require('./hosted-data');
 const {lookup}=require('../src/main/update/github');
-const {verifyManifest,verifyFile,info}=require('../src/main/update/trust');
+const {verifyManifest,verifyFile,info,filename,digest}=require('../src/main/update/trust');
 const {TARGET_ARCH:arch,MODE:mode,APPDATA,LOCALAPPDATA,RUNNER_TEMP}=process.env;
 const config={repository:'MaxCangX/Delivery-Note-Generator',keys:require('../release-keys.json')};
 const profile=path.join(APPDATA,'Smart Delivery Note & Label Generator');
@@ -46,15 +46,51 @@ async function get(url){
   assert.equal(res.status,200);
   return res;
 }
+async function audit(dir){
+  const prior={version:'1.1.1-rc.27',arch};
+  assert.equal(await lookup(config,{...prior,channel:'stable'}),null);
+  const latest=await lookup(config,{...prior,channel:'test'});
+  assert.equal(latest.manifest.version,'1.2.0-rc.4');
+  assert.equal(await lookup(config,{version:latest.manifest.version,arch,channel:'test'}),null);
+  const releases=await (await get('https://api.github.com/repos/'+config.repository+'/releases?per_page=100')).json();
+  for(const n of [2,3,4]){
+    const version='1.2.0-rc.'+n;
+    const release=releases.find(r=>r.tag_name==='v'+version);
+    assert(release.prerelease&&!release.draft&&release.published_at);
+    assert.equal(release.assets.length,11);
+    const base='https://github.com/'+config.repository+'/releases/download/v'+version+'/';
+    const name=filename(version,arch);
+    const folder=path.join(dir,version);
+    fs.mkdirSync(folder);
+    const file=asset=>path.join(folder,asset);
+    const signature='manifest-'+arch+'.json',metadata='test-'+arch+'.yml';
+    for(const asset of [name,name+'.blockmap',signature,metadata,'SHA256SUMS.txt','CHANGELOG.md','manifest.json']){
+      const item=release.assets.find(a=>a.name===asset);
+      assert.equal(item.browser_download_url,base+asset);
+      await pipeline((await get(base+asset)).body,fs.createWriteStream(file(asset),{flags:'wx'}));
+      const result=await digest(file(asset));
+      assert.equal(result.size,item.size);
+      assert.equal('sha256:'+result.sha256,item.digest);
+    }
+    const manifest=verifyManifest(read(file(signature)),config,version,arch);
+    await verifyFile(file(name),manifest);
+    assert.deepEqual(read(file(metadata)),info(manifest));
+    assert(JSON.parse(require('node:zlib').gunzipSync(fs.readFileSync(file(name+'.blockmap')))).files.length);
+    assert.equal(manifest.notes,fs.readFileSync(file('CHANGELOG.md'),'utf8').trim());
+    assert.equal(read(file('manifest.json')).version,version);
+    console.log('PASS anonymous audit',arch,version,manifest.sha256);
+  }
+}
 async function main(){
   assert.equal(process.env.RUNNER_ENVIRONMENT,'github-hosted');
   assert.equal(process.env.GITHUB_REPOSITORY,config.repository);
-  assert(['probe','first','chain','fallback','resume'].includes(mode));
+  assert(['probe','first','chain','fallback','resume','audit'].includes(mode));
   assert(['arm64','x64'].includes(arch));
   const resume=mode==='resume';
   if(!resume)assert(!fs.existsSync(profile)&&!fs.existsSync(cache));
   const dir=resume?process.env.CHAIN_DIR:fs.mkdtempSync(path.join(RUNNER_TEMP,'online-'));
   assert.equal(path.dirname(dir),path.resolve(RUNNER_TEMP));
+  if(mode==='audit')return audit(dir);
   const record=path.join(dir,'baseline.json');
   const dest=path.join(dir,'app'),exe=path.join(dest,'SmartDelivery.exe');
   const initial='1.2.0-rc.2';
