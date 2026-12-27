@@ -143,7 +143,10 @@ async function main(){
     const confirm=ps(`
       $ErrorActionPreference='Stop'
       Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
-      Add-Type -Namespace Acceptance -Name Native -MemberDefinition '[System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool PostMessage(IntPtr window, uint message, IntPtr w, IntPtr l);'
+      Add-Type -Namespace Acceptance -Name Native -MemberDefinition '
+        [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool PostMessage(IntPtr window, uint message, IntPtr w, IntPtr l);
+        [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern IntPtr GetAncestor(IntPtr window, uint flags);
+        [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern int GetDlgCtrlID(IntPtr window);'
       $root=[Windows.Automation.AutomationElement]::RootElement
       $pidFilter=New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::ProcessIdProperty,${child.pid})
       $name=-join ([char[]](22791,20221,24182,37325,21551))
@@ -152,9 +155,16 @@ async function main(){
         foreach($w in $root.FindAll([Windows.Automation.TreeScope]::Children,$pidFilter)){
           foreach($b in $w.FindAll([Windows.Automation.TreeScope]::Descendants,$button)){
             if($i -eq 2){[Console]::Error.WriteLine(($b.Current.ClassName+' '+$b.Current.ControlType.ProgrammaticName+' '+$b.Current.NativeWindowHandle))}
-            if(!$b.Current.IsEnabled -or $b.Current.IsOffscreen){continue}
+            if(!$b.Current.IsEnabled){continue}
             $handle=$b.Current.NativeWindowHandle
-            if($handle -and $b.Current.ClassName -eq 'Button'){
+            if($handle -and $b.Current.ClassName -eq 'CCCommandLink'){
+              $dialog=[Acceptance.Native]::GetAncestor([IntPtr]$handle,2)
+              $id=[Acceptance.Native]::GetDlgCtrlID([IntPtr]$handle)
+              $owner=[Windows.Automation.AutomationElement]::FromHandle($dialog)
+              if($owner.Current.ProcessId -ne ${child.pid} -or $owner.Current.ClassName -ne '#32770' -or $id -le 0){throw ('Unexpected dialog '+$owner.Current.ClassName+' '+$id)}
+              # TDM_CLICK_BUTTON selects the command link by the native dialog control ID.
+              if(![Acceptance.Native]::PostMessage($dialog,1126,[IntPtr]$id,[IntPtr]::Zero)){throw 'Command link failed'}
+            }elseif($handle -and $b.Current.ClassName -eq 'Button'){
               if(![Acceptance.Native]::PostMessage([IntPtr]$handle,245,[IntPtr]::Zero,[IntPtr]::Zero)){throw 'Click failed'}
             }elseif($b.Current.ControlType -eq [Windows.Automation.ControlType]::Button -and $b.Current.IsKeyboardFocusable){
               $b.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
