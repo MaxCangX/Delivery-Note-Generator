@@ -36,3 +36,9 @@ jobs:
         env:
           TARGET_ARCH: ${{ matrix.arch }}
           MODE: ${{ inputs.mode }}
+      - name: Continue on the same machine from rc.3
+        if: inputs.mode == 'chain'
+        run: node scripts/hosted-online.js
+        env:
+          TARGET_ARCH: ${{ matrix.arch }}
+          MODE: resume

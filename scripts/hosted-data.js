@@ -30,6 +30,14 @@ async function exercise(root,file,dir,seed){
       assert(service.listDeliveryItems({}).rows.length);
       for(const row of service.db.prepare('SELECT id,workbook_hash FROM excel_template_versions').all())
         assert.equal(hash(service.getTemplateVersion(row.id).workbook_blob),row.workbook_hash);
+      for(const label of [false,true]){
+        const Service=label?load('label/label-service').LabelService:load('delivery-note/delivery-note-service').DeliveryNoteService;
+        const table=label?'label_batches':'delivery_notes';
+        const source=path.join(dir,label?'标签.xlsx':'送货单.xlsx');
+        const output=source+'.again.xlsx';
+        await new Service(service).reExport(service.db.prepare('SELECT id FROM '+table).get().id,output);
+        assert.equal(hash(fs.readFileSync(output)),hash(fs.readFileSync(source)));
+      }
       return;
     }
     const company=service.saveCompany({name:'合成客户'});

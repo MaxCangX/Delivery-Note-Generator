@@ -49,39 +49,47 @@ async function get(url){
 async function main(){
   assert.equal(process.env.RUNNER_ENVIRONMENT,'github-hosted');
   assert.equal(process.env.GITHUB_REPOSITORY,config.repository);
-  assert(['probe','first','chain','fallback'].includes(mode));
+  assert(['probe','first','chain','fallback','resume'].includes(mode));
   assert(['arm64','x64'].includes(arch));
-  assert(!fs.existsSync(profile)&&!fs.existsSync(cache));
-  const dir=fs.mkdtempSync(path.join(RUNNER_TEMP,'online-'));
+  const resume=mode==='resume';
+  if(!resume)assert(!fs.existsSync(profile)&&!fs.existsSync(cache));
+  const dir=resume?process.env.CHAIN_DIR:fs.mkdtempSync(path.join(RUNNER_TEMP,'online-'));
+  assert.equal(path.dirname(dir),path.resolve(RUNNER_TEMP));
+  const record=path.join(dir,'baseline.json');
   const dest=path.join(dir,'app'),exe=path.join(dest,'SmartDelivery.exe');
   const initial='1.2.0-rc.2';
   const base='https://github.com/'+config.repository+'/releases/download/v'+initial+'/';
-  const m=verifyManifest(await (await get(base+'manifest-'+arch+'.json')).json(),config,initial,arch);
-  assert.deepEqual(await (await get(base+'test-'+arch+'.yml')).json(),info(m));
-  const map=Buffer.from(await (await get(base+m.name+'.blockmap')).arrayBuffer());
-  assert(JSON.parse(require('zlib').gunzipSync(map)).files.length);
-  const installer=path.join(dir,m.name);
-  await pipeline((await get(base+m.name)).body,fs.createWriteStream(installer,{flags:'wx'}));
-  await verifyFile(installer,m);
-  console.log('Anonymous initial download',arch,m.size,m.sha256,map.length);
-  const prior={version:'1.1.1-rc.27',arch};
-  assert.equal(await lookup(config,{...prior,channel:'stable'}),null);
-  const latest=(await lookup(config,{...prior,channel:'test'})).manifest.version;
-  console.log('Test only',latest);
-  assert.equal(latest,mode==='probe'?initial:'1.2.0-rc.3');
-  execFileSync(installer,['/S','/D='+dest],{windowsVerbatimArguments:true,timeout:180000});
-  fs.mkdirSync(data,{recursive:true});
+  if(!resume){
+    const m=verifyManifest(await (await get(base+'manifest-'+arch+'.json')).json(),config,initial,arch);
+    assert.deepEqual(await (await get(base+'test-'+arch+'.yml')).json(),info(m));
+    const map=Buffer.from(await (await get(base+m.name+'.blockmap')).arrayBuffer());
+    assert(JSON.parse(require('zlib').gunzipSync(map)).files.length);
+    const installer=path.join(dir,m.name);
+    await pipeline((await get(base+m.name)).body,fs.createWriteStream(installer,{flags:'wx'}));
+    await verifyFile(installer,m);
+    console.log('Anonymous initial download',arch,m.size,m.sha256,map.length);
+    const prior={version:'1.1.1-rc.27',arch};
+    assert.equal(await lookup(config,{...prior,channel:'stable'}),null);
+    const latest=(await lookup(config,{...prior,channel:'test'})).manifest.version;
+    console.log('Test only',latest);
+    assert.equal(latest,mode==='probe'?initial:'1.2.0-rc.3');
+    execFileSync(installer,['/S','/D='+dest],{windowsVerbatimArguments:true,timeout:180000});
+    fs.mkdirSync(data,{recursive:true});
+  }
   const inspect=(version,seed=false)=>{
     const body=fs.readFileSync(exe);
     assert.equal(body.readUInt16LE(body.readUInt32LE(60)+4),arch==='arm64'?0xaa64:0x8664);
     execFileSync(exe,[require.resolve('./hosted-data'),version,db,seed?'seed':'verify'],{
       env:{...process.env,TEST_DIR:dir,ELECTRON_RUN_AS_NODE:'1'},stdio:'inherit',timeout:90000});
   };
-  inspect(initial,true);
-  const before=snapshot(db);
+  if(!resume)inspect(initial,true);
   const files=['标签.xlsx','送货单.xlsx'].map(f=>path.join(dir,f));
-  const hashes=files.map(f=>hash(fs.readFileSync(f)));
-  for(const f of files)fs.copyFileSync(f,f+'.backup',fs.constants.COPYFILE_EXCL);
+  if(!resume){
+    const hashes=files.map(f=>hash(fs.readFileSync(f)));
+    for(const f of files)fs.copyFileSync(f,f+'.backup',fs.constants.COPYFILE_EXCL);
+    fs.writeFileSync(record,JSON.stringify({before:snapshot(db),hashes}),{flag:'wx'});
+  }
+  const {before,hashes}=read(record);
   const compare=file=>{
     const after=snapshot(file);
     for(const table of Object.keys(before))assert.deepEqual(after[table],before[table],table);
@@ -90,7 +98,7 @@ async function main(){
     console.log('All values, keys, relations and file hashes verified',Object.keys(before).length);
   };
   const running=()=>ps('(Get-Process SmartDelivery -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0).Id | Out-String');
-  for(const n of [3,4]){
+  for(const n of resume?[4]:mode==='first'?[3,4]:[3]){
     const version='1.2.0-rc.'+(n-1),target='1.2.0-rc.'+n;
     const child=spawn(exe,['--remote-debugging-port=9345','--remote-debugging-address=127.0.0.1'],{stdio:'ignore'});
     child.unref();
@@ -142,13 +150,15 @@ async function main(){
       $button=New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::NameProperty,$name)
       for($i=0;$i -lt 80;$i++){
         foreach($w in $root.FindAll([Windows.Automation.TreeScope]::Children,$pidFilter)){
-          if($w.Current.ClassName -ne '#32770'){continue}
           foreach($b in $w.FindAll([Windows.Automation.TreeScope]::Descendants,$button)){
-            if(!$b.Current.IsEnabled -or $b.Current.ControlType -ne [Windows.Automation.ControlType]::Button){continue}
+            if($i -eq 2){[Console]::Error.WriteLine(($b.Current.ClassName+' '+$b.Current.ControlType.ProgrammaticName+' '+$b.Current.NativeWindowHandle))}
+            if(!$b.Current.IsEnabled -or $b.Current.IsOffscreen){continue}
             $handle=$b.Current.NativeWindowHandle
             if($handle -and $b.Current.ClassName -eq 'Button'){
               if(![Acceptance.Native]::PostMessage([IntPtr]$handle,245,[IntPtr]::Zero,[IntPtr]::Zero)){throw 'Click failed'}
-            }else{$b.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()}
+            }elseif($b.Current.ControlType -eq [Windows.Automation.ControlType]::Button -and $b.Current.IsKeyboardFocusable){
+              $b.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+            }else{continue}
             'confirmed';exit
           }
         }
@@ -179,6 +189,7 @@ async function main(){
     inspect(target);
     compare(db);
     console.log('PASS',arch,version,target);
+    if(mode==='chain')fs.appendFileSync(process.env.GITHUB_ENV,'CHAIN_DIR='+dir+'\n');
   }
 }
 main().then(()=>process.exit(0)).catch(e=>{console.error(e.message,e.stack?.split('\n').slice(1,4));process.exit(1);});
