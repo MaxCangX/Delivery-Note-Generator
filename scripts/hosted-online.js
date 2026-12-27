@@ -146,7 +146,14 @@ async function main(){
       Add-Type -Namespace Acceptance -Name Native -MemberDefinition '
         [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool PostMessage(IntPtr window, uint message, IntPtr w, IntPtr l);
         [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern IntPtr GetAncestor(IntPtr window, uint flags);
-        [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern int GetDlgCtrlID(IntPtr window);'
+        [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr window, out Rect bounds);
+        public struct Rect {public int left,top,right,bottom;}
+        public static bool Click(IntPtr link){
+          Rect r;
+          if(!GetClientRect(link,out r)||r.right<2||r.bottom<2)return false;
+          var point=new IntPtr((r.bottom/2<<16)|(r.right/2));
+          return PostMessage(link,513,new IntPtr(1),point) && PostMessage(link,514,IntPtr.Zero,point);
+        }'
       $root=[Windows.Automation.AutomationElement]::RootElement
       $pidFilter=New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::ProcessIdProperty,${child.pid})
       $name=-join ([char[]](22791,20221,24182,37325,21551))
@@ -159,11 +166,9 @@ async function main(){
             $handle=$b.Current.NativeWindowHandle
             if($handle -and $b.Current.ClassName -eq 'CCCommandLink'){
               $dialog=[Acceptance.Native]::GetAncestor([IntPtr]$handle,2)
-              $id=[Acceptance.Native]::GetDlgCtrlID([IntPtr]$handle)
               $owner=[Windows.Automation.AutomationElement]::FromHandle($dialog)
-              if($owner.Current.ProcessId -ne ${child.pid} -or $owner.Current.ClassName -ne '#32770' -or $id -le 0){throw ('Unexpected dialog '+$owner.Current.ClassName+' '+$id)}
-              # TDM_CLICK_BUTTON selects the command link by the native dialog control ID.
-              if(![Acceptance.Native]::PostMessage($dialog,1126,[IntPtr]$id,[IntPtr]::Zero)){throw 'Command link failed'}
+              if($owner.Current.ProcessId -ne ${child.pid} -or $owner.Current.ClassName -ne '#32770'){throw 'Unexpected dialog'}
+              if(![Acceptance.Native]::Click([IntPtr]$handle)){throw 'Command link failed'}
             }elseif($handle -and $b.Current.ClassName -eq 'Button'){
               if(![Acceptance.Native]::PostMessage([IntPtr]$handle,245,[IntPtr]::Zero,[IntPtr]::Zero)){throw 'Click failed'}
             }elseif($b.Current.ControlType -eq [Windows.Automation.ControlType]::Button -and $b.Current.IsKeyboardFocusable){
